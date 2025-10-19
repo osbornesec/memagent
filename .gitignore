@@ -1,0 +1,10 @@
+node_modules/
+.env
+runs/*
+!runs/.gitkeep
+memory/*
+!memory/.gitkeep
+!memory/entities/
+memory/entities/*
+!memory/entities/.gitkeep
+.DS_Store

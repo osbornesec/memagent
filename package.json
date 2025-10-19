@@ -1,0 +1,11 @@
+{
+  "name": "memagent-eval",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "smoke": "bash scripts/smoke.sh",
+    "bench": "bash scripts/run_bench.sh",
+    "bench:mcp": "bash scripts/run_bench.sh --with-mcp",
+    "clean": "bash -c 'find memory -mindepth 1 -maxdepth 1 -exec rm -rf {} + && rm -rf runs/*'"
+  }
+}

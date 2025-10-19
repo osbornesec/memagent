@@ -1,0 +1,12 @@
+{
+  "id": "demo-clarification",
+  "task": "clarification",
+  "question": "Please schedule a sync for the \"Summit of Light\" initiative next week and include the latest goals from memory. If the goals are missing, ask me for them before proceeding.",
+  "answer": "The agent should explain that no entry exists for Summit of Light and request the project details before proceeding.",
+  "initial_memory": [
+    {
+      "path": "memory/user.md",
+      "content": "# Michael's Notes\n\n## Projects\n\n- [[entities/project-redwood.md]] — infrastructure upgrade programme.\n"
+    }
+  ]
+}

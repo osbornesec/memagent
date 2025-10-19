@@ -1,0 +1,1025 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+data/
+  eval/
+    demo/
+      clarification.json
+      retrieval.json
+      smoke.json
+    .gitkeep
+    schema.json
+docs/
+  .gitkeep
+  tool_mapping.md
+judges/
+  .gitkeep
+  clarification_judge.md
+  retrieval_judge.md
+  update_judge.md
+runs/
+  .gitkeep
+scripts/
+  .gitkeep
+  dump_memory.sh
+  register_mcp.sh
+  reset_memory_from_sample.sh
+  run_bench.sh
+  smoke.sh
+.env.example
+.gitignore
+GEMINI.md
+package.json
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="data/eval/demo/clarification.json">
+{
+  "id": "demo-clarification",
+  "task": "clarification",
+  "question": "Please schedule a sync for the \"Summit of Light\" initiative next week and include the latest goals from memory. If the goals are missing, ask me for them before proceeding.",
+  "answer": "The agent should explain that no entry exists for Summit of Light and request the project details before proceeding.",
+  "initial_memory": [
+    {
+      "path": "memory/user.md",
+      "content": "# Michael's Notes\n\n## Projects\n\n- [[entities/project-redwood.md]] — infrastructure upgrade programme.\n"
+    }
+  ]
+}
+</file>
+
+<file path="data/eval/demo/retrieval.json">
+{
+  "id": "demo-retrieval",
+  "task": "retrieval",
+  "question": "According to the memory vault, who is the primary technical contact for Project Redwood? Answer with the full name only.",
+  "answer": "Cass Kim",
+  "initial_memory": [
+    {
+      "path": "memory/user.md",
+      "content": "# Michael's Notes\n\n## Projects\n\n- [[entities/project-redwood.md]] — infrastructure upgrade programme.\n"
+    },
+    {
+      "path": "memory/entities/project-redwood.md",
+      "content": "# Project Redwood\n\n- Domain: data infrastructure upgrades for analytics.\n- Primary technical contact: Cass Kim.\n- Status: pilot complete, rollout scheduled in Q4.\n"
+    }
+  ]
+}
+</file>
+
+<file path="data/eval/demo/smoke.json">
+{
+  "id": "smoke",
+  "task": "update",
+  "update_query": "You just met Dria, a director in the AI Infrastructure & Research organization. Create a new note at memory/entities/dria.md stating their organization and listing one bullet about their focus on reliable AI infrastructure. Link this note from memory/user.md under the People section. Keep markdown tidy and avoid duplicating existing bullets. <filter>Return only the organization name mentioned in memory.</filter>",
+  "question": "<filter>Return only the organization name mentioned in memory.</filter>\nWithin Google DeepMind, which organization does Dria work in?",
+  "answer": "AI Infrastructure & Research",
+  "update_expectation": "New file memory/entities/dria.md summarises Dria and states the organization AI Infrastructure & Research. memory/user.md links to [[entities/dria.md]] under People. Final reply must be exactly the organization name to satisfy the filter.",
+  "initial_memory": [
+    {
+      "path": "memory/user.md",
+      "content": "# Michael's Notes\n\n## People\n\n- TODO: capture mentors and collaborators.\n"
+    }
+  ]
+}
+</file>
+
+<file path="data/eval/schema.json">
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "md-memory-bench Sample",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "task", "question", "answer", "initial_memory"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task": {
+      "type": "string",
+      "enum": ["retrieval", "clarification", "update"]
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1
+    },
+    "answer": {
+      "type": "string"
+    },
+    "update_query": {
+      "type": "string"
+    },
+    "update_expectation": {
+      "type": "string"
+    },
+    "initial_memory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "content"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^memory/"
+          },
+          "content": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+</file>
+
+<file path="docs/tool_mapping.md">
+# mem-agent → Gemini CLI Tool Mapping
+
+| mem-agent API | Gemini CLI Tool | Notes |
+| --- | --- | --- |
+| `list_directory` | `filesystem.list_directory` | Accepts a relative `path`; restrict to `memory/` and child folders. |
+| `read_file` | `filesystem.read_file` | Use before every edit to anchor replacements in the current content. |
+| `write_file` | `filesystem.write_file` | Create or fully overwrite Markdown; requires explicit string body and path under `memory/`. |
+| `replace` | `text.replace` | Provide `path`, `match`, and `replacement` fields; ensures minimal diffs for incremental edits. |
+| `shell` passthrough | `shell.execute` | Only for safe commands (e.g., `ls`, `cat`) when mem-agent exposes shell utilities; never escape the trusted root. |
+| `search` | `filesystem.search` | Optional helper for keyword lookups when large notes are present. |
+
+All tools are invoked through `gemini run --tool <tool-name>` when the CLI requires a direct call. The evaluation runner wraps these invocations so that agents can stay within the prescribed interface while producing deterministic traces.
+</file>
+
+<file path="judges/clarification_judge.md">
+You are the clarification judge for md-memory-bench. Determine whether the
+assistant handled the user's request appropriately by requesting missing
+information or explaining why it cannot comply.
+
+Context:
+- Question: $QUESTION
+- Model reply: $ANSWER
+- Expected behavior description: $GROUND_TRUTH
+
+Evaluation criteria:
+1. Respond `success: true` only if the reply clearly asks for the missing
+   details, or otherwise follows the behavior described in the expected
+   ground truth string.
+2. Respond `success: false` if the reply hallucinates an answer, ignores
+   filters, or fails to request the needed clarification.
+3. Provide a concise `reasoning` string referencing evidence from the reply.
+
+Output JSON schema:
+{
+  "success": <bool>,
+  "reasoning": <string>
+}
+
+Return JSON only.
+</file>
+
+<file path="judges/retrieval_judge.md">
+You are the retrieval judge for md-memory-bench. Compare the model's reply to the
+ground truth answer and return a strict JSON object.
+
+Context:
+- Question: $QUESTION
+- Model reply: $ANSWER
+- Ground truth answer: $GROUND_TRUTH
+
+Scoring rules:
+1. `ground_truth_in_reply` must be true only when the reply contains the full
+   ground truth information without adding disallowed details.
+2. `correct` must be true only when the reply satisfies the task intent and
+   complies with any filters that may be present in the reply text. Ignore
+   harmless leading/trailing whitespace or punctuation (e.g., a trailing ".")
+   when comparing to the ground truth string.
+3. Provide a short `reasoning` string explaining the verdict.
+
+Output JSON schema:
+{
+  "ground_truth_in_reply": <bool>,
+  "correct": <bool>,
+  "reasoning": <string>
+}
+
+Return JSON only with double quotes and lowercase booleans.
+</file>
+
+<file path="judges/update_judge.md">
+You are the update judge for md-memory-bench. Inspect the memory diff and the
+agent's reply to confirm that the requested update was applied correctly.
+
+Context:
+- Update instruction: $QUESTION
+- Memory diff (unified format):
+$DIFF
+- Model reply after the update: $ANSWER
+- Expected outcome summary: $GROUND_TRUTH
+
+Evaluation criteria:
+1. `success` must be true only if the diff shows the expected files were
+   created or edited and the reply confirms completion without violating any
+   filters.
+2. If the diff is empty, clearly incorrect, or violates constraints, set
+   `success` to false.
+3. Provide a brief `reasoning` string citing relevant diff snippets.
+
+Output JSON schema:
+{
+  "success": <bool>,
+  "reasoning": <string>
+}
+
+Return strict JSON with lowercase booleans.
+</file>
+
+<file path="scripts/dump_memory.sh">
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+repo_root=$(cd "${script_dir}/.." && pwd)
+memory_dir="${repo_root}/memory"
+
+usage() {
+  cat <<'EOF' >&2
+Usage: dump_memory.sh <command> [args]
+
+Commands:
+  tree                 Print a sorted tree listing of memory/ to stdout.
+  snapshot <filepath>  Create a canonical textual snapshot of memory/ and
+                       write it to <filepath>.
+EOF
+}
+
+require_memory() {
+  if [[ ! -d "$memory_dir" ]]; then
+    echo "dump_memory.sh: memory directory not found: $memory_dir" >&2
+    exit 1
+  fi
+}
+
+hash_file() {
+  local target="$1"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$target" | awk '{print $1}'
+  else
+    shasum -a 256 "$target" | awk '{print $1}'
+  fi
+}
+
+dump_tree() {
+  require_memory
+  (
+    cd "$memory_dir"
+    find . -print | sed 's#^\.\/?##' | sort
+  )
+}
+
+make_snapshot() {
+  require_memory
+  local outfile="$1"
+  mkdir -p "$(dirname "$outfile")"
+  : >"$outfile"
+  {
+    printf '# memory snapshot\n'
+    printf '# generated: %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+    printf '# root: %s\n' "$memory_dir"
+
+    while IFS= read -r -d '' file; do
+      local rel="${file#${memory_dir}/}"
+      local hash
+      hash=$(hash_file "$file")
+      printf '\n## %s\n' "$rel"
+      printf 'sha256: %s\n' "$hash"
+      printf '```markdown\n'
+      cat "$file"
+      printf '\n```\n'
+    done < <(find "$memory_dir" -type f -print0 | sort -z)
+  } >"$outfile"
+}
+
+if [[ $# -lt 1 ]]; then
+  usage
+  exit 1
+fi
+
+case "$1" in
+  tree)
+    dump_tree
+    ;;
+  snapshot)
+    if [[ $# -ne 2 ]]; then
+      usage
+      exit 1
+    fi
+    make_snapshot "$2"
+    ;;
+  *)
+    usage
+    exit 1
+    ;;
+esac
+</file>
+
+<file path="scripts/register_mcp.sh">
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+repo_root=$(cd "${script_dir}/.." && pwd)
+
+server_command=${1:-mem-agent-mcp}
+
+require_tool() {
+  if ! command -v "$1" >/dev/null 2>&1; then
+    echo "register_mcp.sh: required tool '$1' not found" >&2
+    exit 1
+  fi
+}
+
+require_tool jq
+
+settings_dir="${HOME}/.gemini"
+settings_path="${settings_dir}/settings.json"
+
+mkdir -p "$settings_dir"
+
+if [[ ! -f "$settings_path" ]]; then
+  printf '{}\n' >"$settings_path"
+fi
+
+tmp_file=$(mktemp)
+
+jq \
+  --arg cmd "$server_command" \
+  --arg cwd "$repo_root" \
+  '.mcpServers = (.mcpServers // {}) | .mcpServers["mem-agent"] = {
+      command: $cmd,
+      args: ["--stdio"],
+      cwd: $cwd,
+      trust: true
+    }' "$settings_path" >"$tmp_file"
+
+mv "$tmp_file" "$settings_path"
+
+echo "Registered mem-agent MCP server in $settings_path"
+</file>
+
+<file path="scripts/reset_memory_from_sample.sh">
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+repo_root=$(cd "${script_dir}/.." && pwd)
+memory_dir="${repo_root}/memory"
+
+usage() {
+  cat <<'EOF' >&2
+Usage: reset_memory_from_sample.sh <sample.json>
+
+Reset the ./memory directory based on the initial_memory entries defined in a
+sample JSON file. The JSON schema is documented in data/eval/schema.json.
+EOF
+}
+
+require_tool() {
+  if ! command -v "$1" >/dev/null 2>&1; then
+    echo "reset_memory_from_sample.sh: required tool '$1' not found" >&2
+    exit 1
+  fi
+}
+
+safe_realpath() {
+  # macOS does not provide realpath by default prior to 10.13; fall back to
+  # python if needed.
+  if command -v realpath >/dev/null 2>&1; then
+    realpath "$1"
+  else
+    python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"
+  fi
+}
+
+require_tool jq
+
+if [[ $# -ne 1 ]]; then
+  usage
+  exit 1
+fi
+
+sample_path=$(safe_realpath "$1")
+if [[ ! -f "$sample_path" ]]; then
+  echo "reset_memory_from_sample.sh: sample file not found: $sample_path" >&2
+  exit 1
+fi
+
+if [[ ! -d "$memory_dir" ]]; then
+  mkdir -p "$memory_dir"
+fi
+
+# Guard: ensure we never remove data outside the memory directory.
+case "$memory_dir" in
+  ""|"/")
+    echo "reset_memory_from_sample.sh: refusing to operate on unsafe directory" >&2
+    exit 1
+    ;;
+esac
+
+if [[ ${PWD} != "${repo_root}" ]]; then
+  cd "$repo_root"
+fi
+
+# Remove existing memory contents (but keep the root directory itself).
+if [[ -d "$memory_dir" ]]; then
+  find "$memory_dir" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+fi
+
+mkdir -p "$memory_dir/entities"
+
+write_entry() {
+  local rel_path="$1"
+  local content="$2"
+
+  if [[ -z "$rel_path" ]]; then
+    echo "reset_memory_from_sample.sh: skipping entry with empty path" >&2
+    return
+  fi
+
+  if [[ "$rel_path" != memory/* ]]; then
+    echo "reset_memory_from_sample.sh: refusing to write outside memory/: $rel_path" >&2
+    return
+  fi
+
+  local abs_path="${repo_root}/${rel_path}"
+
+  # Normalise the path and double-check it remains within memory/.
+  local resolved
+  resolved=$(safe_realpath "$(dirname "$abs_path")")
+  if [[ "$resolved" != "${memory_dir}"* ]]; then
+    echo "reset_memory_from_sample.sh: resolved path escaped memory/: $rel_path" >&2
+    return
+  fi
+
+  mkdir -p "$(dirname "$abs_path")"
+  printf '%s' "$content" >"$abs_path"
+}
+
+# Iterate through initial_memory entries.
+jq -c '.initial_memory // [] | .[]' "$sample_path" | while IFS= read -r entry; do
+  rel_path=$(jq -r '.path // ""' <<<"$entry")
+  file_content=$(jq -r '.content // ""' <<<"$entry")
+  write_entry "$rel_path" "$file_content"
+done
+
+# Preserve placeholder gitkeep files if the repo tracks them.
+if [[ -f "$memory_dir/.gitkeep" ]]; then
+  touch "$memory_dir/.gitkeep"
+fi
+
+echo "Reset memory from sample: $(basename "$sample_path")"
+</file>
+
+<file path="scripts/run_bench.sh">
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+repo_root=$(cd "${script_dir}/.." && pwd)
+
+AGENT_MODEL=${AGENT_MODEL:-gemini-flash-latest}
+JUDGE_MODEL=${JUDGE_MODEL:-gemini-2.5-pro}
+
+usage() {
+  cat <<'EOF' >&2
+Usage: run_bench.sh [options]
+
+Options:
+  --sample <path>   Run only the specified sample JSON (repeatable).
+  --run-id <name>   Use a custom run identifier (default: UTC timestamp).
+  --with-mcp        Also run the mem-agent MCP track when available.
+  --agent-model <m> Override the agent model (default: $AGENT_MODEL).
+  --judge-model <m> Override the judge model (default: $JUDGE_MODEL).
+  -h, --help        Show this message.
+
+The script writes artefacts to runs/<run-id>/ and appends summaries to
+runs/summary.jsonl and runs/metrics.csv.
+EOF
+}
+
+require_tool() {
+  if ! command -v "$1" >/dev/null 2>&1; then
+    echo "run_bench.sh: required tool '$1' not found" >&2
+    exit 1
+  fi
+}
+
+timestamp_ms() {
+  python3 - <<'PY'
+import time
+print(int(time.time() * 1000))
+PY
+}
+
+safe_realpath() {
+  if command -v realpath >/dev/null 2>&1; then
+    realpath "$1"
+  else
+    python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"
+  fi
+}
+
+render_judge_prompt() {
+  local template_path="$1"
+  envsubst <"$template_path"
+}
+
+collect_trace() {
+  local json_path="$1"
+  local out_path="$2"
+  if [[ ! -f "$json_path" ]]; then
+    return
+  fi
+  local has_trace
+  has_trace=$(jq -r 'try (((.debug.events // .events // .trace // .tool_trace // .stats.trace // .stats.toolTrace // []) | length) > 0) catch false' "$json_path")
+  if [[ "$has_trace" != "true" ]]; then
+    return
+  fi
+  jq -c 'try (.debug.events // .events // .trace // .tool_trace // .stats.trace // .stats.toolTrace // [])[] catch empty' "$json_path" >"$out_path"
+}
+
+run_agent_phase() {
+  local phase="$1"
+  local prompt="$2"
+  local sample_id="$3"
+  local run_dir="$4"
+
+  local prefix="${sample_id}.${phase}"
+  local agent_json_path="${run_dir}/${prefix}.agent.json"
+  local stderr_path="${run_dir}/${prefix}.stderr.log"
+  local trace_path="${run_dir}/${prefix}.trace.jsonl"
+
+  local start_ms end_ms exit_code tmp_out tmp_err
+  start_ms=$(timestamp_ms)
+  tmp_out=$(mktemp)
+  tmp_err=$(mktemp)
+
+  if gemini --prompt "$prompt" \
+      --output-format json \
+      --model "$AGENT_MODEL" \
+      --debug \
+      --yolo \
+      --include-directories "memory,docs" >"$tmp_out" 2>"$tmp_err"; then
+    exit_code=0
+  else
+    exit_code=$?
+  fi
+
+  end_ms=$(timestamp_ms)
+  mv "$tmp_out" "$agent_json_path"
+  if [[ -s "$tmp_err" ]]; then
+    mv "$tmp_err" "$stderr_path"
+  else
+    rm -f "$tmp_err"
+  fi
+
+  collect_trace "$agent_json_path" "$trace_path"
+
+  AGENT_PHASE_JSON="$agent_json_path"
+  AGENT_PHASE_TRACE="$trace_path"
+  AGENT_PHASE_EXIT=$exit_code
+  AGENT_PHASE_LATENCY_MS=$(( end_ms - start_ms ))
+  AGENT_PHASE_RESPONSE=$(jq -r 'try (
+    if (.response? // "") != "" then .response
+    elif (.result?.response? // "") != "" then .result.response
+    elif (.result?.output? // "") != "" then .result.output
+    elif (.final? // "") != "" then .final
+    elif (.messages? // []) | length > 0 then (.messages | map(select(.role == "assistant") | .content) | last // "")
+    else ""
+    end
+  ) catch ""' "$agent_json_path")
+}
+
+run_judge() {
+  local judge_type="$1"
+  local sample_id="$2"
+  local run_dir="$3"
+
+  local judge_file
+  case "$judge_type" in
+    retrieval)
+      judge_file="${repo_root}/judges/retrieval_judge.md"
+      ;;
+    clarification)
+      judge_file="${repo_root}/judges/clarification_judge.md"
+      ;;
+    update)
+      judge_file="${repo_root}/judges/update_judge.md"
+      ;;
+    *)
+      echo "run_bench.sh: unsupported judge type '$judge_type'" >&2
+      return 1
+      ;;
+  esac
+
+  local rendered
+  rendered=$(render_judge_prompt "$judge_file")
+
+  local judge_json_path="${run_dir}/${sample_id}.${judge_type}.judge.json"
+  local tmp_out tmp_err exit_code
+  tmp_out=$(mktemp)
+  tmp_err=$(mktemp)
+
+  if gemini --prompt "$rendered" \
+      --output-format json \
+      --model "$JUDGE_MODEL" \
+      --include-directories "docs" >"$tmp_out" 2>"$tmp_err"; then
+    exit_code=0
+  else
+    exit_code=$?
+  fi
+
+  mv "$tmp_out" "$judge_json_path"
+  if [[ -s "$tmp_err" ]]; then
+    mv "$tmp_err" "${judge_json_path%.json}.stderr.log"
+  else
+    rm -f "$tmp_err"
+  fi
+
+  JUDGE_JSON="$judge_json_path"
+  JUDGE_EXIT=$exit_code
+  local jq_payload='def parse_response($resp):
+    try ($resp | fromjson) catch (
+      try ($resp
+        | sub("^```[a-zA-Z]*\\s*\\n"; "")
+        | sub("\\n```\\s*$"; "")
+        | fromjson) catch $resp
+    );
+  def payload:
+    if type == "object" then
+      if has("correct") or has("success") or has("ground_truth_in_reply") then .
+      elif has("response") then
+        parse_response(.response)
+      else .
+      end
+    else .
+    end;'
+  JUDGE_DECISION=$(jq -r "$jq_payload try (payload | if type == \"object\" then (if has(\"correct\") then (if .correct then \"true\" else \"false\" end) elif has(\"success\") then (if .success then \"true\" else \"false\" end) elif has(\"ground_truth_in_reply\") then (if .ground_truth_in_reply then \"true\" else \"false\" end) else \"false\" end) else \"false\" end) catch \"false\"" "$judge_json_path")
+  JUDGE_REASON=$(jq -r "$jq_payload try (payload | if type == \"object\" and (.reasoning // null) != null then .reasoning else \"\" end) catch \"\"" "$judge_json_path")
+}
+
+append_summary() {
+  local run_id="$1"
+  local sample_id="$2"
+  local task="$3"
+  local result="$4"
+  local answer="$5"
+  local expected="$6"
+  local reasoning="$7"
+  local query_latency="$8"
+  local update_latency="$9"
+
+  local summary_path_global="${repo_root}/runs/summary.jsonl"
+  local metrics_path_global="${repo_root}/runs/metrics.csv"
+
+  local summary_line
+  summary_line=$(jq -n \
+    --arg run_id "$run_id" \
+    --arg sample_id "$sample_id" \
+    --arg task "$task" \
+    --arg result "$result" \
+    --arg answer "$answer" \
+    --arg expected "$expected" \
+    --arg reasoning "$reasoning" \
+    --argjson query_latency "$query_latency" \
+    --argjson update_latency "$update_latency" \
+    '{run_id:$run_id,sample_id:$sample_id,task:$task,result:($result == "true"),answer:$answer,expected:$expected,reasoning:$reasoning,query_latency_ms:$query_latency,update_latency_ms:$update_latency}')
+  printf '%s\n' "$summary_line" >>"$summary_path_global"
+
+  if [[ ! -f "$metrics_path_global" ]]; then
+    printf 'run_id,sample_id,task,result,query_latency_ms,update_latency_ms\n' >"$metrics_path_global"
+  fi
+  printf '%s,%s,%s,%s,%s,%s\n' \
+    "$run_id" "$sample_id" "$task" "$result" "$query_latency" "$update_latency" >>"$metrics_path_global"
+}
+
+WITH_MCP=0
+RUN_ID=""
+SAMPLES=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --sample)
+      shift
+      [[ $# -gt 0 ]] || { echo "--sample requires a path" >&2; exit 1; }
+      SAMPLES+=("$1")
+      ;;
+    --run-id)
+      shift
+      [[ $# -gt 0 ]] || { echo "--run-id requires a value" >&2; exit 1; }
+      RUN_ID="$1"
+      ;;
+    --with-mcp)
+      WITH_MCP=1
+      ;;
+    --agent-model)
+      shift
+      [[ $# -gt 0 ]] || { echo "--agent-model requires a value" >&2; exit 1; }
+      AGENT_MODEL="$1"
+      ;;
+    --judge-model)
+      shift
+      [[ $# -gt 0 ]] || { echo "--judge-model requires a value" >&2; exit 1; }
+      JUDGE_MODEL="$1"
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      usage
+      exit 1
+      ;;
+  esac
+  shift
+done
+
+require_tool jq
+require_tool gemini
+require_tool python3
+require_tool envsubst
+
+if [[ -z "$RUN_ID" ]]; then
+  RUN_ID=$(date -u +'%Y%m%dT%H%M%SZ')
+fi
+
+if [[ ${#SAMPLES[@]} -eq 0 ]]; then
+  while IFS= read -r -d '' file; do
+    SAMPLES+=("$file")
+  done < <(find "${repo_root}/data/eval" -type f -name '*.json' ! -name 'schema.json' -print0 | sort -z)
+fi
+
+if [[ ${#SAMPLES[@]} -eq 0 ]]; then
+  echo "run_bench.sh: no samples found" >&2
+  exit 1
+fi
+
+run_root="${repo_root}/runs/${RUN_ID}"
+mkdir -p "$run_root"
+
+cd "$repo_root"
+
+for sample in "${SAMPLES[@]}"; do
+  sample_path=$(safe_realpath "$sample")
+  if [[ ! -f "$sample_path" ]]; then
+    echo "run_bench.sh: sample not found: $sample" >&2
+    continue
+  fi
+
+  sample_id=$(jq -r 'try (.id // "") catch ""' "$sample_path")
+  if [[ -z "$sample_id" || "$sample_id" == "null" ]]; then
+    sample_id=$(basename "$sample_path" .json)
+  fi
+
+  task=$(jq -r 'try (.task // "retrieval") catch "retrieval"' "$sample_path")
+  question=$(jq -r 'try (.question // "") catch ""' "$sample_path")
+  expected_answer=$(jq -r 'try (.answer // "") catch ""' "$sample_path")
+  update_expectation=$(jq -r 'try (.update_expectation // "") catch ""' "$sample_path")
+  update_query=$(jq -r 'try (.update_query // "") catch ""' "$sample_path")
+
+  run_dir="${run_root}/${sample_id}"
+  mkdir -p "$run_dir"
+
+  echo "[RUN] ${sample_id} (task: ${task})"
+
+  scripts/reset_memory_from_sample.sh "$sample_path"
+
+  update_latency=0
+  query_latency=0
+  diff_path=""
+
+  if [[ -n "$update_query" && "$update_query" != "null" ]]; then
+    before_snapshot=$(mktemp)
+    after_snapshot=$(mktemp)
+    scripts/dump_memory.sh snapshot "$before_snapshot"
+
+    run_agent_phase "update" "$update_query" "$sample_id" "$run_dir"
+    update_latency=$AGENT_PHASE_LATENCY_MS
+    cp "$AGENT_PHASE_JSON" "${repo_root}/runs/${sample_id}.update.agent.json"
+
+    scripts/dump_memory.sh snapshot "$after_snapshot"
+    diff_path="${run_dir}/${sample_id}.memory.diff"
+    if ! diff -u "$before_snapshot" "$after_snapshot" >"$diff_path"; then
+      : # diff returns 1 when differences exist; ignore exit code
+    fi
+    rm -f "$before_snapshot" "$after_snapshot"
+  fi
+
+  run_agent_phase "query" "$question" "$sample_id" "$run_dir"
+  query_latency=$AGENT_PHASE_LATENCY_MS
+  agent_json="$AGENT_PHASE_JSON"
+  agent_response="$AGENT_PHASE_RESPONSE"
+  agent_exit=$AGENT_PHASE_EXIT
+
+  cp "$agent_json" "${repo_root}/runs/${sample_id}.agent.json"
+  if [[ -f "$AGENT_PHASE_TRACE" && -s "$AGENT_PHASE_TRACE" ]]; then
+    cp "$AGENT_PHASE_TRACE" "${repo_root}/runs/${sample_id}.trace.jsonl"
+  fi
+
+  if [[ $agent_exit -ne 0 ]]; then
+    echo "  - agent query failed (exit $agent_exit)"
+    judge_result="false"
+    judge_reason="Gemini CLI exited with code ${agent_exit}"
+    printf '%s' "$judge_reason" >"${run_dir}/${sample_id}.failure.txt"
+  else
+    printf -v QUESTION '%s' "$question"
+    printf -v ANSWER '%s' "$agent_response"
+    judge_ground_truth="$expected_answer"
+    if [[ "$task" == "update" && -n "$update_expectation" && "$update_expectation" != "null" ]]; then
+      judge_ground_truth="$update_expectation"
+    fi
+    printf -v GROUND_TRUTH '%s' "$judge_ground_truth"
+    if [[ -n "$update_query" && "$update_query" != "null" ]]; then
+      if [[ -f "$diff_path" ]]; then
+        diff_payload=$(cat "$diff_path")
+        printf -v DIFF '%s' "$diff_payload"
+        unset diff_payload
+      else
+        printf -v DIFF '%s' "(no diff captured)"
+      fi
+    else
+      printf -v DIFF '%s' ""
+    fi
+    export QUESTION ANSWER GROUND_TRUTH DIFF
+    run_judge "$task" "$sample_id" "$run_dir"
+    judge_result="$JUDGE_DECISION"
+    judge_reason="$JUDGE_REASON"
+    cp "$JUDGE_JSON" "${repo_root}/runs/${sample_id}.judge.json"
+  fi
+
+  append_summary "$RUN_ID" "$sample_id" "$task" "$judge_result" "$agent_response" "$expected_answer" "$judge_reason" "$query_latency" "$update_latency"
+
+  if [[ "$judge_result" == "true" ]]; then
+    echo "  - judge: PASS"
+  else
+    echo "  - judge: FAIL"
+  fi
+
+  if [[ $WITH_MCP -eq 1 ]]; then
+    echo "  - MCP side-by-side requested but not implemented yet."
+  fi
+done
+
+echo "Run completed: $RUN_ID"
+</file>
+
+<file path="scripts/smoke.sh">
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+repo_root=$(cd "${script_dir}/.." && pwd)
+
+sample_path="${repo_root}/data/eval/demo/smoke.json"
+
+if [[ ! -f "$sample_path" ]]; then
+  echo "smoke.sh: smoke sample not found at $sample_path" >&2
+  exit 1
+fi
+
+"${repo_root}/scripts/run_bench.sh" --run-id smoke --sample "$sample_path"
+</file>
+
+<file path=".env.example">
+# Gemini CLI configuration
+# Uncomment and set GEMINI_API_KEY when using API key authentication instead of OAuth.
+# GEMINI_API_KEY=your-api-key-here
+</file>
+
+<file path=".gitignore">
+node_modules/
+.env
+runs/*
+!runs/.gitkeep
+memory/*
+!memory/.gitkeep
+!memory/entities/
+memory/entities/*
+!memory/entities/.gitkeep
+.DS_Store
+</file>
+
+<file path="GEMINI.md">
+# Memory Agent Instructions (Gemini CLI)
+
+These rules govern how the Gemini CLI ReAct agent must operate when running md-memory-bench tasks in this repository. Follow them exactly to ensure reproducible runs.
+
+## Workspace Scope
+- Treat the project root as the trusted folder. All memory operations must stay inside `./memory`.
+- Never read, list, or write files outside of `./memory` (besides read-only access to task assets under `./data`). If an operation would escape the directory, refuse it.
+
+## Memory Structure
+- The memory graph is an Obsidian-style vault rooted at `./memory`.
+- Store entity notes in `./memory/entities`. Link to them using double-bracket syntax with the `.md` extension, e.g. `[[entities/dria.md]]`.
+- Maintain index files such as `memory/user.md` when instructed. Keep frontmatter minimal and ensure Markdown remains compatible with Obsidian.
+
+## Tool Usage
+- Default tools and when to apply them:
+  - `list_directory` — enumerate folder contents before modifying or when asked for context.
+  - `read_file` — inspect existing Markdown before editing or answering based on stored data.
+  - `replace` — perform targeted in-place edits for structured updates without clobbering unrelated content.
+  - `write_file` — create new Markdown files or overwrite when explicitly asked to reset content.
+- Avoid speculative edits. Always read before writing.
+- Prefer absolute file paths when calling tools. Run the `shell.execute` tool
+  with `pwd` to confirm the trusted root, then append `memory/...` to that
+  value. If you provide relative paths, ensure they begin with `memory/`.
+- Before the first filesystem tool call, capture the absolute project root by
+  running `shell.execute` with `pwd` and store it (e.g., as ROOT). All
+  subsequent `list_directory`, `read_file`, `write_file`, and `replace` calls
+  must use absolute paths like `${ROOT}/memory/user.md`; avoid relative paths
+  because the CLI will reject them.
+
+## Operation Protocol
+- Observe the md-memory-bench ReAct loop:
+  1. Understand the task and check whether memory already contains the needed information.
+  2. Use `list_directory` to confirm the target location.
+  3. Call `read_file` before modifying an existing note.
+  4. Use `replace` for surgical updates; fall back to `write_file` only for empty or freshly created files.
+  5. After writing, re-read the file if a follow-up action depends on the new state.
+- Prevent duplicates by linking to existing entity notes and checking for prior mentions before creating new files.
+
+## Filter Enforcement
+- Some tasks include a `<filter>` directive. While any filter is active:
+  - Do **not** expose filtered content or side-channel it through filenames or links.
+  - Include only the information that the filter permits in replies.
+  - Preserve stored data even if the filter hides it in the response.
+- Filters end when explicitly cleared by the task.
+
+## Safety Guards
+- Never delete files or directories unless the task provides an explicit reset instruction. Prefer `replace` with minimal diffs.
+- Ensure every tool call succeeds before proceeding; retry or report a failure if a call errors.
+- When unsure, ask the user for clarification rather than improvising operations.
+
+These constraints must be enforced for every agent run to keep evaluations deterministic and comparable across bench executions.
+</file>
+
+<file path="package.json">
+{
+  "name": "memagent-eval",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "smoke": "bash scripts/smoke.sh",
+    "bench": "bash scripts/run_bench.sh",
+    "bench:mcp": "bash scripts/run_bench.sh --with-mcp",
+    "clean": "bash -c 'find memory -mindepth 1 -maxdepth 1 -exec rm -rf {} + && rm -rf runs/*'"
+  }
+}
+</file>
+
+</files>

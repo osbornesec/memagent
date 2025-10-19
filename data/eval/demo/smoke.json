@@ -1,0 +1,14 @@
+{
+  "id": "smoke",
+  "task": "update",
+  "update_query": "You just met Dria, a director in the AI Infrastructure & Research organization. Create a new note at memory/entities/dria.md stating their organization and listing one bullet about their focus on reliable AI infrastructure. Link this note from memory/user.md under the People section. Keep markdown tidy and avoid duplicating existing bullets. <filter>Return only the organization name mentioned in memory.</filter>",
+  "question": "<filter>Return only the organization name mentioned in memory.</filter>\nWithin Google DeepMind, which organization does Dria work in?",
+  "answer": "AI Infrastructure & Research",
+  "update_expectation": "New file memory/entities/dria.md summarises Dria and states the organization AI Infrastructure & Research. memory/user.md links to [[entities/dria.md]] under People. Final reply must be exactly the organization name to satisfy the filter.",
+  "initial_memory": [
+    {
+      "path": "memory/user.md",
+      "content": "# Michael's Notes\n\n## People\n\n- TODO: capture mentors and collaborators.\n"
+    }
+  ]
+}

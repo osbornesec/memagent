@@ -1,0 +1,16 @@
+{
+  "id": "demo-retrieval",
+  "task": "retrieval",
+  "question": "According to the memory vault, who is the primary technical contact for Project Redwood? Answer with the full name only.",
+  "answer": "Cass Kim",
+  "initial_memory": [
+    {
+      "path": "memory/user.md",
+      "content": "# Michael's Notes\n\n## Projects\n\n- [[entities/project-redwood.md]] — infrastructure upgrade programme.\n"
+    },
+    {
+      "path": "memory/entities/project-redwood.md",
+      "content": "# Project Redwood\n\n- Domain: data infrastructure upgrades for analytics.\n- Primary technical contact: Cass Kim.\n- Status: pilot complete, rollout scheduled in Q4.\n"
+    }
+  ]
+}
